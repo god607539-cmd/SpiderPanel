@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پنل مدیریت</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e5e7eb;font-family:Tahoma,Arial,sans-serif}.wrap{max-width:980px;margin:40px auto;padding:20px}.card{background:#121c2e;border:1px solid #26344c;border-radius:16px;padding:22px;margin:14px 0}h1{font-size:24px}.muted{color:#9ca3af}input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #37465f;background:#0b1424;color:#fff}input{width:100%;margin:7px 0}button{background:#2563eb;border:0;cursor:pointer;margin:5px 0}button.danger{background:#991b1b}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:10px;border-bottom:1px solid #26344c}.hidden{display:none}.msg{color:#fbbf24;min-height:24px}@media(max-width:600px){.row{display:block}table{font-size:12px}}
+</style></head>
+<body><main class="wrap"><h1>پنل مدیریت مشتریان</h1><p class="muted">مدیریت اطلاعات مشتریان و تاریخ اشتراک‌ها</p>
+<section id="login" class="card"><h3>ورود مدیر</h3><input id="password" type="password" placeholder="رمز مدیر" autocomplete="current-password"><button id="loginBtn">ورود</button><div id="loginMsg" class="msg"></div></section>
+<section id="app" class="hidden"><div class="card"><div class="row"><div><b>مشتریان</b><div class="muted">اطلاعات در پایگاه داده ذخیره می‌شود.</div></div><button id="logoutBtn">خروج</button></div></div>
+<div class="card"><h3>افزودن مشتری</h3><form id="addForm"><div class="row"><input name="name" required maxlength="100" placeholder="نام مشتری"><input name="contact" maxlength="160" placeholder="راه ارتباطی (اختیاری)"></div><div class="row"><input name="plan" maxlength="80" placeholder="نام اشتراک"><input name="expires" type="date" placeholder="تاریخ پایان"></div><button>ثبت مشتری</button></form><div id="appMsg" class="msg"></div></div>
+<div class="card"><h3>فهرست مشتریان</h3><div style="overflow:auto"><table><thead><tr><th>نام</th><th>ارتباط</th><th>اشتراک</th><th>پایان</th><th>عملیات</th></tr></thead><tbody id="rows"></tbody></table></div></div></section>
+</main><script>
+const $=s=>document.querySelector(s);async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opts.headers||{})},...opts});let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||'خطا در ارتباط با سرور');return d}
+function showApp(v){$('#login').classList.toggle('hidden',v);$('#app').classList.toggle('hidden',!v)}
+async function load(){try{const d=await api('/api/customers');showApp(true);$('#rows').innerHTML=d.customers.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(c.contact||'—')+'</td><td>'+esc(c.plan||'—')+'</td><td>'+esc(c.expires||'—')+'</td><td><button class="danger" data-id="'+c.id+'">حذف</button></td></tr>').join('');}catch{showApp(false)}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('#loginBtn').onclick=async()=>{try{await api('/api/auth/login',{method:'POST',body:JSON.stringify({password:$('#password').value})});$('#loginMsg').textContent='';await load()}catch(e){$('#loginMsg').textContent=e.message}};
+$('#logoutBtn').onclick=async()=>{await api('/api/auth/logout',{method:'POST'});showApp(false)};
+$('#addForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);try{await api('/api/customers',{method:'POST',body:JSON.stringify(Object.fromEntries(f))});e.target.reset();$('#appMsg').textContent='ثبت شد';await load()}catch(x){$('#appMsg').textContent=x.message}};
+$('#rows').onclick=async e=>{const id=e.target.dataset.id;if(id&&confirm('این مشتری حذف شود؟')){await api('/api/customers?id='+encodeURIComponent(id),{method:'DELETE'});await load()}};
+load();
+</script></body></html>
